@@ -2,56 +2,87 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     environment {
         DOCKERHUB_USERNAME = "darshannageshn"
         IMAGE_NAME = "abh-app"
+        PYTHON_PATH = "C:/Users/USER/AppData/Local/Python/pythoncore-3.14-64/python.exe"
+        DOCKER_PATH = "C:/Program Files/Docker/Docker/resources/bin/docker.exe"
     }
 
     stages {
 
         stage('1. Checkout Code') {
             steps {
+                echo 'Downloading source code from GitHub'
                 checkout scm
             }
         }
 
-       stage('2. Application Build & Test') {
-    steps {
-        bat '"C:/Users/USER/AppData/Local/Python/pythoncore-3.14-64/python.exe" app.py'
-    }
-}
+        stage('2. Application Build & Test') {
+            steps {
+                echo 'Running Python application'
+
+                bat '"%PYTHON_PATH%" --version'
+
+                bat '"%PYTHON_PATH%" app.py'
+            }
+        }
 
         stage('3. Build & Tag Docker Image') {
             steps {
-                bat "docker build -t ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest ."
+                echo 'Building Docker image'
+
+                bat '"%DOCKER_PATH%" --version'
+
+                bat '"%DOCKER_PATH%" build -t %DOCKERHUB_USERNAME%/%IMAGE_NAME%:%BUILD_NUMBER% -t %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest .'
+
+                echo 'Docker image built and tagged successfully'
             }
         }
 
         stage('4. Push Image to Docker Hub') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DH_USER',
-                    passwordVariable: 'DH_TOKEN'
-                )]) {
+                echo 'Logging into Docker Hub'
 
-                    bat 'echo %DH_TOKEN% | docker login -u %DH_USER% --password-stdin'
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_TOKEN'
+                    )
+                ]) {
 
-                    bat "docker push ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:${BUILD_NUMBER}"
+                    bat '"%DOCKER_PATH%" login -u "%DH_USER%" --password-stdin' 
 
-                    bat "docker push ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest"
+                    bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:%BUILD_NUMBER%'
+
+                    bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest'
                 }
+
+                echo 'Docker images pushed successfully to Docker Hub'
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded! Image pushed successfully to Docker Hub."
+            echo '========================================'
+            echo 'PIPELINE EXECUTED SUCCESSFULLY!'
+            echo 'Docker image pushed to Docker Hub.'
+            echo '========================================'
         }
 
         failure {
-            echo "Pipeline failed. Check Console Output."
+            echo 'PIPELINE FAILED!'
+            echo 'Check Jenkins Console Output for errors.'
+        }
+
+        always {
+            echo 'Jenkins pipeline execution completed.'
         }
     }
 }
