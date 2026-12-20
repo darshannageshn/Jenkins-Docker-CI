@@ -15,9 +15,9 @@ pipeline {
             }
         }
 
-        stage('2. Application Build & Test') {
+       stage('2. Application Build & Test') {
     steps {
-        bat '"C:/Users/hithe_20kpkg8/AppData/Local/Python/pythoncore-3.14-64/python.exe" app.py'
+        bat '"C:/Users/USER/AppData/Local/Python/pythoncore-3.14-64/python.exe" app.py'
     }
 }
 
