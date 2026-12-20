@@ -16,10 +16,10 @@ pipeline {
         }
 
         stage('2. Application Build & Test') {
-            steps {
-                bat 'py app.py'
-            }
-        }
+    steps {
+        bat '"C:/Users/hithe_20kpkg8/AppData/Local/Python/pythoncore-3.14-64/python.exe" app.py'
+    }
+}
 
         stage('3. Build & Tag Docker Image') {
             steps {
