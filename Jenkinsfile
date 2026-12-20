@@ -1,12 +1,14 @@
+
 pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
+        DOCKERHUB_USERNAME = "darshannageshn"
         IMAGE_NAME = "abh-app"
     }
 
     stages {
+
         stage('1. Checkout Code') {
             steps {
                 checkout scm
@@ -15,27 +17,41 @@ pipeline {
 
         stage('2. Application Build & Test') {
             steps {
-                bat '"C:/Users/STUDENT/AppData/Local/Programs/Python/Python313/python.exe"'
+                bat 'py app.py'
             }
         }
 
         stage('3. Build & Tag Docker Image') {
             steps {
-                bat "docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${REGISTRY}/${IMAGE_NAME}:latest ."
+                bat "docker build -t ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest ."
             }
         }
 
-        stage('4. Push Image to Registry') {
+        stage('4. Push Image to Docker Hub') {
             steps {
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:latest"
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DH_USER',
+                    passwordVariable: 'DH_TOKEN'
+                )]) {
+
+                    bat 'echo %DH_TOKEN% | docker login -u %DH_USER% --password-stdin'
+
+                    bat "docker push ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:${BUILD_NUMBER}"
+
+                    bat "docker push ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest"
+                }
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the registry."
+            echo "Pipeline succeeded! Image pushed successfully to Docker Hub."
+        }
+
+        failure {
+            echo "Pipeline failed. Check Console Output."
         }
     }
 }
