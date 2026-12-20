@@ -44,29 +44,24 @@ pipeline {
             }
         }
 
-        stage('4. Push Image to Docker Hub') {
-            steps {
-                echo 'Logging into Docker Hub'
+      stage('4. Push Image to Docker Hub') {
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'dockerhub-creds',
+                usernameVariable: 'DH_USER',
+                passwordVariable: 'DH_TOKEN'
+            )
+        ]) {
 
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DH_USER',
-                        passwordVariable: 'DH_TOKEN'
-                    )
-                ]) {
+            bat 'echo %DH_TOKEN% | "%DOCKER_PATH%" login -u "%DH_USER%" --password-stdin'
 
-                    bat '"%DOCKER_PATH%" login -u "%DH_USER%" --password-stdin' 
+            bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:%BUILD_NUMBER%'
 
-                    bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:%BUILD_NUMBER%'
-
-                    bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest'
-                }
-
-                echo 'Docker images pushed successfully to Docker Hub'
-            }
+            bat '"%DOCKER_PATH%" push %DOCKERHUB_USERNAME%/%IMAGE_NAME%:latest'
         }
     }
+}
 
     post {
         success {
